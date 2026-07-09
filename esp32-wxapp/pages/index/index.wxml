@@ -1,0 +1,73 @@
+<!-- 实时监测页面 -->
+<view class="container">
+  <!-- 标题区域 -->
+  <view class="header">
+    <text class="title">环境监测系统</text>
+    <text class="status {{connected ? 'online' : 'offline'}}">
+      {{connected ? '● 在线' : '● 离线'}}
+    </text>
+  </view>
+
+  <!-- 传感器数据卡片 -->
+  <view class="card-container">
+    <!-- 温度卡片 -->
+    <view class="data-card temp-card">
+      <view class="card-icon">🌡️</view>
+      <view class="card-content">
+        <text class="card-label">温度</text>
+        <text class="card-value">{{temperature}}</text>
+        <text class="card-unit">°C</text>
+      </view>
+    </view>
+
+    <!-- 湿度卡片 -->
+    <view class="data-card humi-card">
+      <view class="card-icon">💧</view>
+      <view class="card-content">
+        <text class="card-label">湿度</text>
+        <text class="card-value">{{humidity}}</text>
+        <text class="card-unit">%</text>
+      </view>
+    </view>
+
+    <!-- 气体卡片 -->
+    <view class="data-card gas-card">
+      <view class="card-icon">🌫️</view>
+      <view class="card-content">
+        <text class="card-label">气体浓度</text>
+        <text class="card-value">{{gas}}</text>
+        <text class="card-unit">ppm</text>
+      </view>
+    </view>
+
+    <!-- 心率卡片 -->
+    <view class="data-card hr-card">
+      <view class="card-icon">❤️</view>
+      <view class="card-content">
+        <text class="card-label">心率</text>
+        <text class="card-value">{{heartRate}}</text>
+        <text class="card-unit">BPM</text>
+      </view>
+    </view>
+
+    <!-- 血氧卡片 -->
+    <view class="data-card spo2-card">
+      <view class="card-icon">🩸</view>
+      <view class="card-content">
+        <text class="card-label">血氧</text>
+        <text class="card-value">{{spo2}}</text>
+        <text class="card-unit">%</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 更新时间 -->
+  <view class="update-time">
+    <text>最后更新：{{updateTime}}</text>
+  </view>
+
+  <!-- 刷新按钮 -->
+  <view class="refresh-btn" bindtap="refreshData">
+    <text>🔄 刷新数据</text>
+  </view>
+</view>

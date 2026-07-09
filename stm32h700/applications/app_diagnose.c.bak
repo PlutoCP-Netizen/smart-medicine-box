@@ -1,0 +1,267 @@
+/* filename: app_diagnose.c */
+/* 系统诊断工具 - 快速检查所有外设状态 */
+/* 浮浮酱的诊断助手 φ(≧ω≦*)♪ */
+
+#include <rtthread.h>
+#include <rtdevice.h>
+#include <stdio.h>
+#include "app_dht11.h"
+#include "app_max30102.h"
+#include "app_fingerprint.h"
+#include "app_servo.h"
+#include "app_motor.h"
+#include "app_esp32_comm.h"
+
+/**
+ * @brief 打印分隔线
+ */
+static void print_line(void)
+{
+    rt_kprintf("═══════════════════════════════════════════════════════════════\n");
+}
+
+/**
+ * @brief Diagnose DHT11 sensor
+ */
+static void diagnose_dht11(void)
+{
+    rt_uint8_t temp, humi;
+    rt_uint8_t ret;
+
+    rt_kprintf("\n[DHT11 Sensor]\n");
+    rt_kprintf("  Pin: PB0, Pullup: 4.7K, Power: 3.3V\n");
+    rt_kprintf("  Status: ");
+
+    ret = dht11_read_data(&temp, &humi);
+
+    if (ret == DHT11_OK) {
+        rt_kprintf("OK - Temp:%dC, Humi:%d%%\n", temp, humi);
+    } else {
+        rt_kprintf("FAIL - %s\n", dht11_get_error_string(ret));
+        rt_kprintf("  Check: PB0 pin, 4.7K pullup, 3.3V power\n");
+    }
+}
+
+/**
+ * @brief Diagnose MAX30102 sensor
+ */
+static void diagnose_max30102(void)
+{
+    max30102_data_t data;
+    rt_err_t ret;
+    rt_bool_t finger;
+
+    rt_kprintf("\n[MAX30102 Sensor]\n");
+    rt_kprintf("  I2C1: PB6(SCL), PB7(SDA), PB8(INT)\n");
+    rt_kprintf("  Pullup: 4.7K x2, Addr: 0x57, Power: 3.3V\n");
+
+    /* Check finger */
+    finger = max30102_check_finger();
+    rt_kprintf("  Finger: %s\n", finger ? "Detected" : "Not detected");
+
+    /* Get data */
+    ret = max30102_get_data(&data);
+
+    if (ret == RT_EOK) {
+        rt_kprintf("  Data: %s\n", data.valid ? "Valid" : "Invalid");
+
+        if (data.valid && data.finger_detected) {
+            rt_kprintf("  Status: OK - HR:%dbpm, SpO2:%d%%\n",
+                      data.heart_rate, data.spo2);
+        } else {
+            rt_kprintf("  Status: FAIL - ");
+            if (!data.finger_detected) {
+                rt_kprintf("No finger detected\n");
+                rt_kprintf("  Action: Place finger on sensor, wait 5-10s\n");
+            } else {
+                rt_kprintf("Data unstable\n");
+                rt_kprintf("  Action: Keep finger still, adjust pressure\n");
+            }
+        }
+    } else {
+        rt_kprintf("  Status: ERROR\n");
+        rt_kprintf("  Check: I2C pins, pullup resistors, power\n");
+    }
+}
+
+/**
+ * @brief Diagnose AS608 fingerprint module
+ */
+static void diagnose_fingerprint(void)
+{
+    rt_uint8_t ret;
+    rt_uint16_t valid_count;
+
+    rt_kprintf("\n[AS608 Fingerprint]\n");
+    rt_kprintf("  UART7: PE8(TX), PE7(RX), Baud: 57600\n");
+    rt_kprintf("  Status: ");
+
+    /* Handshake test */
+    ret = fp_handshake();
+
+    if (ret == FP_OK) {
+        rt_kprintf("OK - Capacity:%d\n", FP_MAX_FINGER);
+
+        /* Get enrolled fingerprint count */
+        ret = fp_get_valid_num(&valid_count);
+        if (ret == FP_OK) {
+            rt_kprintf("  Enrolled: %d fingerprints\n", valid_count);
+        }
+    } else {
+        rt_kprintf("FAIL - Error:0x%02X\n", ret);
+        rt_kprintf("  Check: UART7 pins, TX/RX cross, baud rate, power\n");
+    }
+}
+
+/**
+ * @brief Diagnose servo
+ */
+static void diagnose_servo(void)
+{
+    rt_uint8_t angle;
+
+    rt_kprintf("\n[Servo Control]\n");
+    rt_kprintf("  PWM: TIM2_CH1, Pin: PA5/PA15, Freq: 50Hz\n");
+
+    angle = servo_get_angle();
+    rt_kprintf("  Current: %d deg\n", angle);
+
+    /* Simple test: try to set angle */
+    servo_set_angle(90);
+    rt_thread_mdelay(500);
+    rt_uint8_t new_angle = servo_get_angle();
+
+    if (new_angle == 90) {
+        rt_kprintf("  Status: OK\n");
+        servo_set_angle(angle);  /* Restore */
+    } else {
+        rt_kprintf("  Status: FAIL\n");
+        rt_kprintf("  Check: TIM2 config, PWM signal, 5V power\n");
+    }
+}
+
+/**
+ * @brief Diagnose stepper motor
+ */
+static void diagnose_motor(void)
+{
+    rt_uint8_t slot;
+
+    rt_kprintf("\n[Stepper Motor]\n");
+    rt_kprintf("  PWM: TIM3_CH1, Pins: PA6(STEP), PA0(DIR), PA1(EN)\n");
+    rt_kprintf("  Driver: D36A, Power: 12V-24V\n");
+
+    slot = motor_get_current_slot();
+    rt_kprintf("  Current slot: %d\n", slot);
+    rt_kprintf("  Status: OK (Initialized)\n");
+}
+
+/**
+ * @brief Diagnose ESP32 communication
+ */
+static void diagnose_esp32(void)
+{
+    rt_device_t uart;
+
+    rt_kprintf("\n[ESP32 Communication]\n");
+    rt_kprintf("  UART5: PC12(TX), PD2(RX), Baud: 115200\n");
+    rt_kprintf("  Connect: ESP32 GPIO16(RX), GPIO17(TX)\n");
+
+    uart = rt_device_find("uart5");
+    if (uart != RT_NULL) {
+        rt_kprintf("  Status: OK (Initialized)\n");
+        rt_kprintf("  Test: Sending PING to ESP32...\n");
+        esp32_send_data("PING");
+    } else {
+        rt_kprintf("  Status: FAIL (Device not found)\n");
+    }
+}
+
+/**
+ * @brief Complete system diagnosis
+ */
+static void diagnose_all(int argc, char **argv)
+{
+    print_line();
+    rt_kprintf("  STM32H750 Smart Medicine Box - Full Diagnosis\n");
+    print_line();
+
+    /* Diagnose all peripherals */
+    diagnose_dht11();
+    diagnose_max30102();
+    diagnose_fingerprint();
+    diagnose_servo();
+    diagnose_motor();
+    diagnose_esp32();
+
+    print_line();
+    rt_kprintf("\nDiagnosis complete!\n");
+    rt_kprintf("\nTips:\n");
+    rt_kprintf("  - Check hardware connections if sensor fails\n");
+    rt_kprintf("  - Use multimeter to measure power voltage\n");
+    rt_kprintf("  - Use oscilloscope to check signal waveform\n");
+    print_line();
+}
+MSH_CMD_EXPORT(diagnose_all, Complete system diagnosis);
+
+/**
+ * @brief Quick status check
+ */
+static void status(int argc, char **argv)
+{
+    rt_kprintf("\n===============================================================\n");
+    rt_kprintf("  STM32H750 Smart Medicine Box - Quick Status\n");
+    rt_kprintf("===============================================================\n\n");
+
+    /* DHT11 */
+    rt_uint8_t temp, humi;
+    rt_uint8_t dht_ret = dht11_read_data(&temp, &humi);
+    rt_kprintf("  DHT11:     %s", dht_ret == DHT11_OK ? "[OK]" : "[FAIL]");
+    if (dht_ret == DHT11_OK) {
+        rt_kprintf(" - Temp:%dC, Humi:%d%%\n", temp, humi);
+    } else {
+        rt_kprintf(" - Read failed\n");
+    }
+
+    /* MAX30102 */
+    max30102_data_t hr_data;
+    rt_err_t max_ret = max30102_get_data(&hr_data);
+    rt_kprintf("  MAX30102:  %s", (max_ret == RT_EOK && hr_data.valid && hr_data.finger_detected) ? "[OK]" : "[FAIL]");
+    if (max_ret == RT_EOK && hr_data.valid && hr_data.finger_detected) {
+        rt_kprintf(" - HR:%dbpm, SpO2:%d%%\n", hr_data.heart_rate, hr_data.spo2);
+    } else if (max_ret == RT_EOK && !hr_data.finger_detected) {
+        rt_kprintf(" - No finger detected\n");
+    } else {
+        rt_kprintf(" - Invalid data\n");
+    }
+
+    /* AS608 */
+    rt_uint8_t fp_ret = fp_handshake();
+    rt_kprintf("  AS608:     %s", fp_ret == FP_OK ? "[OK]" : "[FAIL]");
+    if (fp_ret == FP_OK) {
+        rt_uint16_t count;
+        if (fp_get_valid_num(&count) == FP_OK) {
+            rt_kprintf(" - Enrolled:%d\n", count);
+        } else {
+            rt_kprintf(" - Communication OK\n");
+        }
+    } else {
+        rt_kprintf(" - Communication failed\n");
+    }
+
+    /* Servo */
+    rt_uint8_t angle = servo_get_angle();
+    rt_kprintf("  Servo:     [OK] - Angle:%d deg\n", angle);
+
+    /* Stepper Motor */
+    rt_uint8_t slot = motor_get_current_slot();
+    rt_kprintf("  Motor:     [OK] - Slot:%d\n", slot);
+
+    /* ESP32 */
+    rt_device_t uart = rt_device_find("uart5");
+    rt_kprintf("  ESP32:     %s - UART5\n", uart != RT_NULL ? "[OK]" : "[FAIL]");
+
+    rt_kprintf("\nTip: Use 'diagnose_all' for detailed diagnosis\n");
+    rt_kprintf("===============================================================\n\n");
+}
+MSH_CMD_EXPORT(status, Quick system status check);

@@ -1,0 +1,284 @@
+/* 设置页面样式 */
+.container {
+  padding: 20rpx;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  min-height: 100vh;
+  padding-bottom: 150rpx;
+}
+
+/* 区块 */
+.section {
+  margin-bottom: 30rpx;
+}
+
+.section-title {
+  font-size: 32rpx;
+  font-weight: bold;
+  color: #fff;
+  padding: 20rpx 10rpx;
+}
+
+/* 设置卡片 */
+.setting-card {
+  background: rgba(255, 255, 255, 0.95);
+  border-radius: 20rpx;
+  padding: 20rpx;
+  box-shadow: 0 8rpx 20rpx rgba(0, 0, 0, 0.1);
+}
+
+/* 设置项 */
+.setting-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 25rpx 15rpx;
+  border-bottom: 1rpx solid #f0f0f0;
+}
+
+.setting-item:last-child {
+  border-bottom: none;
+}
+
+.item-left {
+  display: flex;
+  align-items: center;
+  gap: 15rpx;
+}
+
+.item-icon {
+  font-size: 40rpx;
+}
+
+.item-label {
+  font-size: 28rpx;
+  color: #333;
+  font-weight: 500;
+}
+
+.item-sublabel {
+  font-size: 26rpx;
+  color: #666;
+  margin-left: 55rpx;
+}
+
+.item-right {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+}
+
+.input-field {
+  width: 120rpx;
+  height: 60rpx;
+  padding: 0 15rpx;
+  background: #f5f5f5;
+  border-radius: 10rpx;
+  font-size: 26rpx;
+  text-align: center;
+}
+
+.unit-text {
+  font-size: 24rpx;
+  color: #999;
+}
+
+/* 输入行 */
+.input-row {
+  padding: 15rpx;
+}
+
+.full-input {
+  width: 100%;
+  height: 70rpx;
+  padding: 0 20rpx;
+  background: #f5f5f5;
+  border-radius: 15rpx;
+  font-size: 26rpx;
+}
+
+/* 测试按钮 */
+.test-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10rpx;
+  margin-top: 20rpx;
+  padding: 20rpx;
+  background: #4A90E2;
+  border-radius: 15rpx;
+}
+
+.test-icon {
+  font-size: 32rpx;
+}
+
+.test-text {
+  font-size: 28rpx;
+  color: #fff;
+  font-weight: bold;
+}
+
+/* 用户列表 */
+.user-list {
+  display: flex;
+  flex-direction: column;
+  gap: 15rpx;
+  margin-bottom: 20rpx;
+}
+
+.user-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20rpx;
+  background: #f5f5f5;
+  border-radius: 15rpx;
+}
+
+.user-info {
+  display: flex;
+  align-items: center;
+  gap: 15rpx;
+}
+
+.user-icon {
+  font-size: 50rpx;
+}
+
+.user-details {
+  display: flex;
+  flex-direction: column;
+  gap: 5rpx;
+}
+
+.user-name {
+  font-size: 28rpx;
+  font-weight: bold;
+  color: #333;
+}
+
+.user-role {
+  font-size: 22rpx;
+  color: #999;
+}
+
+.user-actions {
+  display: flex;
+  gap: 10rpx;
+}
+
+.action-btn {
+  padding: 8rpx 16rpx;
+  border-radius: 10rpx;
+  font-size: 22rpx;
+}
+
+.action-btn.edit {
+  background: #e6f7ff;
+  color: #1890ff;
+}
+
+.action-btn.delete {
+  background: #fff1f0;
+  color: #ff4d4f;
+}
+
+/* 添加用户按钮 */
+.add-user-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10rpx;
+  padding: 25rpx;
+  background: #f5f5f5;
+  border-radius: 15rpx;
+  border: 2rpx dashed #d9d9d9;
+}
+
+.add-icon {
+  font-size: 32rpx;
+  color: #4A90E2;
+}
+
+.add-text {
+  font-size: 26rpx;
+  color: #4A90E2;
+}
+
+/* 操作项 */
+.action-item {
+  display: flex;
+  align-items: center;
+  padding: 25rpx 15rpx;
+  border-bottom: 1rpx solid #f0f0f0;
+}
+
+.action-item:last-child {
+  border-bottom: none;
+}
+
+.action-item.danger .action-label {
+  color: #ff4d4f;
+}
+
+.action-icon {
+  font-size: 40rpx;
+  margin-right: 15rpx;
+}
+
+.action-label {
+  flex: 1;
+  font-size: 28rpx;
+  color: #333;
+}
+
+.action-arrow {
+  font-size: 32rpx;
+  color: #d9d9d9;
+}
+
+/* 信息项 */
+.info-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 25rpx 15rpx;
+  border-bottom: 1rpx solid #f0f0f0;
+}
+
+.info-item:last-child {
+  border-bottom: none;
+}
+
+.info-label {
+  font-size: 26rpx;
+  color: #999;
+}
+
+.info-value {
+  font-size: 26rpx;
+  color: #333;
+  font-weight: 500;
+}
+
+/* 保存按钮 */
+.save-btn {
+  position: fixed;
+  bottom: 120rpx;
+  left: 20rpx;
+  right: 20rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 30rpx;
+  background: linear-gradient(135deg, #50C878 0%, #4A90E2 100%);
+  border-radius: 50rpx;
+  box-shadow: 0 8rpx 20rpx rgba(0, 0, 0, 0.15);
+  z-index: 100;
+}
+
+.save-text {
+  font-size: 32rpx;
+  color: #fff;
+  font-weight: bold;
+}

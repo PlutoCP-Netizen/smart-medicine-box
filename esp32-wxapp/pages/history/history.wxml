@@ -1,0 +1,52 @@
+<!-- 历史数据页面 -->
+<view class="container">
+  <!-- 标题 -->
+  <view class="header">
+    <text class="title">历史数据</text>
+  </view>
+
+  <!-- 数据类型选择 -->
+  <view class="type-selector">
+    <view class="type-btn {{currentType === 'temperature' ? 'active' : ''}}" bindtap="switchType" data-type="temperature">
+      <text>🌡️ 温度</text>
+    </view>
+    <view class="type-btn {{currentType === 'humidity' ? 'active' : ''}}" bindtap="switchType" data-type="humidity">
+      <text>💧 湿度</text>
+    </view>
+    <view class="type-btn {{currentType === 'gas' ? 'active' : ''}}" bindtap="switchType" data-type="gas">
+      <text>🌫️ 气体</text>
+    </view>
+  </view>
+
+  <!-- 图表区域（简化版，用canvas绘制） -->
+  <view class="chart-container">
+    <canvas canvas-id="dataChart" class="chart-canvas"></canvas>
+  </view>
+
+  <!-- 统计信息 -->
+  <view class="stats-container">
+    <view class="stat-item">
+      <text class="stat-label">最大值</text>
+      <text class="stat-value max">{{maxValue}}</text>
+    </view>
+    <view class="stat-item">
+      <text class="stat-label">平均值</text>
+      <text class="stat-value avg">{{avgValue}}</text>
+    </view>
+    <view class="stat-item">
+      <text class="stat-label">最小值</text>
+      <text class="stat-value min">{{minValue}}</text>
+    </view>
+  </view>
+
+  <!-- 历史记录列表 -->
+  <view class="history-list">
+    <view class="list-header">
+      <text>最近记录</text>
+    </view>
+    <view class="list-item" wx:for="{{historyData}}" wx:key="index">
+      <text class="item-time">{{item.time}}</text>
+      <text class="item-value">{{item.value}}</text>
+    </view>
+  </view>
+</view>

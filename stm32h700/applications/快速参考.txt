@@ -1,0 +1,67 @@
+╔════════════════════════════════════════════════════════╗
+║     智能药箱传感器监控系统 - 快速参考卡片             ║
+╚════════════════════════════════════════════════════════╝
+
+【系统架构】
+┌─────────┐   UART    ┌─────────┐   HTTP    ┌─────────┐   HTTP    ┌─────────┐
+│ STM32   │ ───────> │ ESP32   │ ───────> │ Node.js │ ───────> │ 微信    │
+│ 传感器  │  115200   │ 网关    │   JSON    │ 服务器  │   JSON    │ 小程序  │
+└─────────┘           └─────────┘           └─────────┘           └─────────┘
+
+【传感器列表】
+✓ DHT11    - 温度、湿度
+✓ MQ2      - 气体浓度
+✓ MAX30102 - 心率、血氧
+
+【通信协议】
+STM32 → ESP32:
+  ENV:25.5,60,350  (温度,湿度,气体)
+  HR:75,98         (心率,血氧)
+
+ESP32 → 服务器:
+  POST /api/sensor/upload
+  POST /api/health/upload
+
+服务器 → 小程序:
+  GET /api/sensor/latest
+  GET /api/sensor/history
+
+【网络配置】
+服务器IP: 192.168.0.105
+服务器端口: 3000
+完整地址: http://192.168.0.105:3000
+
+【快速启动】
+1. 双击: 启动系统.bat
+2. 烧录STM32: sensor_hub_auto on
+3. 烧录ESP32: 修改WiFi配置
+4. 打开小程序: 查看数据
+
+【MSH命令】
+sensor_hub_show      - 显示所有传感器
+sensor_hub_send      - 手动发送数据
+sensor_hub_auto on   - 启用自动发送
+sensor_hub_auto off  - 禁用自动发送
+
+【测试API】
+http://192.168.0.105:3000/api/sensor/latest
+http://192.168.0.105:3000/api/health
+
+【故障排查】
+1. 传感器无数据 → 检查硬件连接
+2. WiFi连接失败 → 确认2.4GHz网络
+3. 服务器无响应 → 检查防火墙
+4. 小程序无数据 → 勾选"不校验合法域名"
+
+【文件位置】
+STM32: C:\RT-ThreadStudio\workspace\stm32h700\applications\
+ESP32: C:\RT-ThreadStudio\workspace\stm32h700\applications\ESP32_Gateway_Enhanced.ino
+服务器: C:\Users\76640\Desktop\esp32-wxapp\server-example.js
+小程序: C:\Users\76640\Desktop\esp32-wxapp\
+
+【待配置】
+⚠️ ESP32 WiFi信息（第26-27行）
+
+╔════════════════════════════════════════════════════════╗
+║  浮浮酱祝主人测试顺利喵～ (๑•̀ㅂ•́)✧                  ║
+╚════════════════════════════════════════════════════════╝

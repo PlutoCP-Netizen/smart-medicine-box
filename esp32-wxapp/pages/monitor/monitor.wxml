@@ -1,0 +1,157 @@
+<!-- 环境监测页面 -->
+<view class="container">
+  <!-- 状态栏 -->
+  <view class="status-bar">
+    <view class="status-item">
+      <text class="status-icon">{{connected ? '●' : '○'}}</text>
+      <text class="status-text">{{connected ? '在线' : '离线'}}</text>
+    </view>
+    <view class="status-item">
+      <text class="status-icon">🔄</text>
+      <text class="status-text">{{autoRefresh ? '自动刷新' : '手动刷新'}}</text>
+    </view>
+    <view class="status-item" bindtap="toggleAutoRefresh">
+      <text class="status-icon">⚙️</text>
+      <text class="status-text">设置</text>
+    </view>
+  </view>
+
+  <!-- 温度卡片 -->
+  <view class="sensor-card temp-card">
+    <view class="card-header">
+      <view class="card-title-row">
+        <text class="card-icon">🌡️</text>
+        <text class="card-title">温度监测</text>
+      </view>
+      <view class="card-status {{tempStatus}}">
+        <text class="status-dot">●</text>
+        <text class="status-label">{{tempStatusText}}</text>
+      </view>
+    </view>
+
+    <view class="card-body">
+      <view class="value-display">
+        <text class="value-number">{{temperature}}</text>
+        <text class="value-unit">°C</text>
+      </view>
+
+      <view class="trend-indicator">
+        <text class="trend-icon">{{tempTrend === 'up' ? '📈' : tempTrend === 'down' ? '📉' : '➡️'}}</text>
+        <text class="trend-text">{{tempTrendText}}</text>
+      </view>
+
+      <view class="threshold-bar">
+        <view class="threshold-label">
+          <text>安全范围：15-25°C</text>
+        </view>
+        <view class="threshold-progress">
+          <view class="progress-bar" style="width: {{tempProgress}}%;"></view>
+        </view>
+      </view>
+    </view>
+
+    <view class="card-footer">
+      <text class="footer-text">最后更新：{{updateTime}}</text>
+    </view>
+  </view>
+
+  <!-- 湿度卡片 -->
+  <view class="sensor-card humi-card">
+    <view class="card-header">
+      <view class="card-title-row">
+        <text class="card-icon">💧</text>
+        <text class="card-title">湿度监测</text>
+      </view>
+      <view class="card-status {{humiStatus}}">
+        <text class="status-dot">●</text>
+        <text class="status-label">{{humiStatusText}}</text>
+      </view>
+    </view>
+
+    <view class="card-body">
+      <view class="value-display">
+        <text class="value-number">{{humidity}}</text>
+        <text class="value-unit">%</text>
+      </view>
+
+      <view class="trend-indicator">
+        <text class="trend-icon">{{humiTrend === 'up' ? '📈' : humiTrend === 'down' ? '📉' : '➡️'}}</text>
+        <text class="trend-text">{{humiTrendText}}</text>
+      </view>
+
+      <view class="threshold-bar">
+        <view class="threshold-label">
+          <text>安全范围：40-60%</text>
+        </view>
+        <view class="threshold-progress">
+          <view class="progress-bar" style="width: {{humiProgress}}%;"></view>
+        </view>
+      </view>
+    </view>
+
+    <view class="card-footer">
+      <text class="footer-text">最后更新：{{updateTime}}</text>
+    </view>
+  </view>
+
+  <!-- 气体卡片 -->
+  <view class="sensor-card gas-card">
+    <view class="card-header">
+      <view class="card-title-row">
+        <text class="card-icon">🌫️</text>
+        <text class="card-title">气体监测</text>
+      </view>
+      <view class="card-status {{gasStatus}}">
+        <text class="status-dot">●</text>
+        <text class="status-label">{{gasStatusText}}</text>
+      </view>
+    </view>
+
+    <view class="card-body">
+      <view class="value-display">
+        <text class="value-number">{{gas}}</text>
+        <text class="value-unit">ppm</text>
+      </view>
+
+      <view class="trend-indicator">
+        <text class="trend-icon">{{gasTrend === 'up' ? '📈' : gasTrend === 'down' ? '📉' : '➡️'}}</text>
+        <text class="trend-text">{{gasTrendText}}</text>
+      </view>
+
+      <view class="threshold-bar">
+        <view class="threshold-label">
+          <text>安全范围：0-400ppm</text>
+        </view>
+        <view class="threshold-progress">
+          <view class="progress-bar" style="width: {{gasProgress}}%;"></view>
+        </view>
+      </view>
+    </view>
+
+    <view class="card-footer">
+      <text class="footer-text">最后更新：{{updateTime}}</text>
+    </view>
+  </view>
+
+  <!-- 实时曲线图 -->
+  <view class="chart-section">
+    <view class="section-header">
+      <text class="section-title">📊 实时趋势</text>
+      <view class="chart-tabs">
+        <text class="chart-tab {{chartType === 'temperature' ? 'active' : ''}}" bindtap="switchChart" data-type="temperature">温度</text>
+        <text class="chart-tab {{chartType === 'humidity' ? 'active' : ''}}" bindtap="switchChart" data-type="humidity">湿度</text>
+        <text class="chart-tab {{chartType === 'gas' ? 'active' : ''}}" bindtap="switchChart" data-type="gas">气体</text>
+      </view>
+    </view>
+
+    <view class="chart-container">
+      <canvas canvas-id="realtimeChart" class="chart-canvas"></canvas>
+    </view>
+  </view>
+
+  <!-- 刷新按钮 -->
+  <view class="refresh-btn" bindtap="refreshData">
+    <text class="refresh-icon">🔄</text>
+    <text class="refresh-text">刷新数据</text>
+  </view>
+</view>

@@ -1,0 +1,143 @@
+<!-- 首页概览 -->
+<view class="container">
+  <!-- 药箱状态卡片 -->
+  <view class="status-card">
+    <view class="status-header">
+      <text class="status-title">💊 智能药箱</text>
+      <text class="status-badge {{systemStatus.online ? 'online' : 'offline'}}">
+        {{systemStatus.online ? '● 在线' : '● 离线'}}
+      </text>
+    </view>
+
+    <view class="status-info">
+      <view class="info-item">
+        <text class="info-icon">📶</text>
+        <text class="info-label">WiFi</text>
+        <text class="info-value {{systemStatus.wifi ? 'success' : 'error'}}">
+          {{systemStatus.wifi ? '已连接' : '未连接'}}
+        </text>
+      </view>
+      <view class="info-item">
+        <text class="info-icon">🔋</text>
+        <text class="info-label">电量</text>
+        <text class="info-value success">{{systemStatus.battery}}%</text>
+      </view>
+      <view class="info-item">
+        <text class="info-icon">⏰</text>
+        <text class="info-label">运行</text>
+        <text class="info-value">{{systemStatus.uptime}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 环境监测卡片 -->
+  <view class="section">
+    <view class="section-header">
+      <text class="section-title">🌡️ 环境监测</text>
+      <text class="section-more" bindtap="goToMonitor">查看详情 ›</text>
+    </view>
+
+    <view class="env-cards">
+      <view class="env-card temp-card">
+        <view class="env-icon">🌡️</view>
+        <view class="env-content">
+          <text class="env-label">温度</text>
+          <view class="env-value-row">
+            <text class="env-value">{{envData.temperature}}</text>
+            <text class="env-unit">°C</text>
+          </view>
+          <text class="env-status {{envData.tempStatus}}">
+            {{envData.tempStatus === 'normal' ? '正常' : envData.tempStatus === 'warning' ? '偏高' : '异常'}}
+          </text>
+        </view>
+      </view>
+
+      <view class="env-card humi-card">
+        <view class="env-icon">💧</view>
+        <view class="env-content">
+          <text class="env-label">湿度</text>
+          <view class="env-value-row">
+            <text class="env-value">{{envData.humidity}}</text>
+            <text class="env-unit">%</text>
+          </view>
+          <text class="env-status {{envData.humiStatus}}">
+            {{envData.humiStatus === 'normal' ? '正常' : envData.humiStatus === 'warning' ? '偏高' : '异常'}}
+          </text>
+        </view>
+      </view>
+
+      <view class="env-card gas-card">
+        <view class="env-icon">🌫️</view>
+        <view class="env-content">
+          <text class="env-label">气体</text>
+          <view class="env-value-row">
+            <text class="env-value">{{envData.gas}}</text>
+            <text class="env-unit">ppm</text>
+          </view>
+          <text class="env-status {{envData.gasStatus}}">
+            {{envData.gasStatus === 'normal' ? '正常' : envData.gasStatus === 'warning' ? '偏高' : '异常'}}
+          </text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 最近使用记录 -->
+  <view class="section">
+    <view class="section-header">
+      <text class="section-title">📝 最近使用</text>
+      <text class="section-more" bindtap="goToRecords">查看全部 ›</text>
+    </view>
+
+    <view class="records-list">
+      <view class="record-item" wx:for="{{recentRecords}}" wx:key="id">
+        <view class="record-icon {{item.authType}}">
+          {{item.authType === 'fingerprint' ? '👆' : '📱'}}
+        </view>
+        <view class="record-content">
+          <text class="record-user">{{item.userName}}</text>
+          <text class="record-time">{{item.time}}</text>
+        </view>
+        <view class="record-badge">
+          <text class="record-type">{{item.authType === 'fingerprint' ? '指纹' : 'NFC'}}</text>
+        </view>
+      </view>
+
+      <view class="empty-records" wx:if="{{recentRecords.length === 0}}">
+        <text class="empty-icon">📭</text>
+        <text class="empty-text">暂无使用记录</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 异常提醒 -->
+  <view class="alerts-section" wx:if="{{alerts.length > 0}}">
+    <view class="section-header">
+      <text class="section-title">⚠️ 异常提醒</text>
+    </view>
+
+    <view class="alerts-list">
+      <view class="alert-item {{item.level}}" wx:for="{{alerts}}" wx:key="id">
+        <text class="alert-icon">{{item.level === 'warning' ? '⚠️' : '🚨'}}</text>
+        <text class="alert-text">{{item.message}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 快捷操作 -->
+  <view class="actions">
+    <view class="action-btn" bindtap="refreshData">
+      <text class="action-icon">🔄</text>
+      <text class="action-text">刷新数据</text>
+    </view>
+    <view class="action-btn" bindtap="goToHistory">
+      <text class="action-icon">📊</text>
+      <text class="action-text">历史数据</text>
+    </view>
+  </view>
+
+  <!-- 更新时间 -->
+  <view class="update-time">
+    <text>最后更新：{{updateTime}}</text>
+  </view>
+</view>

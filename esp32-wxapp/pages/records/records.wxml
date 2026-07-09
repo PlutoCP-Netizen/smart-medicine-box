@@ -1,0 +1,97 @@
+<!-- 使用记录页面 -->
+<view class="container">
+  <!-- 统计卡片 -->
+  <view class="stats-card">
+    <view class="stat-item">
+      <text class="stat-value">{{stats.today}}</text>
+      <text class="stat-label">今日使用</text>
+    </view>
+    <view class="stat-divider"></view>
+    <view class="stat-item">
+      <text class="stat-value">{{stats.week}}</text>
+      <text class="stat-label">本周使用</text>
+    </view>
+    <view class="stat-divider"></view>
+    <view class="stat-item">
+      <text class="stat-value">{{stats.total}}</text>
+      <text class="stat-label">总计使用</text>
+    </view>
+  </view>
+
+  <!-- 筛选器 -->
+  <view class="filter-bar">
+    <view class="filter-item">
+      <picker mode="selector" range="{{filterTypes}}" value="{{filterTypeIndex}}" bindchange="onFilterTypeChange">
+        <view class="filter-btn">
+          <text>{{filterTypes[filterTypeIndex]}}</text>
+          <text class="filter-arrow">▼</text>
+        </view>
+      </picker>
+    </view>
+    <view class="filter-item">
+      <picker mode="date" value="{{filterDate}}" bindchange="onFilterDateChange">
+        <view class="filter-btn">
+          <text>{{filterDate || '选择日期'}}</text>
+          <text class="filter-arrow">▼</text>
+        </view>
+      </picker>
+    </view>
+  </view>
+
+  <!-- 记录列表 -->
+  <view class="records-list">
+    <view class="record-card" wx:for="{{records}}" wx:key="id">
+      <view class="record-header">
+        <view class="record-icon {{item.authType}}">
+          {{item.authType === 'fingerprint' ? '👆' : item.authType === 'nfc' ? '📱' : '😊'}}
+        </view>
+        <view class="record-info">
+          <text class="record-user">{{item.userName}}</text>
+          <text class="record-time">{{item.time}}</text>
+        </view>
+        <view class="record-badge {{item.authType}}">
+          <text>{{item.authType === 'fingerprint' ? '指纹' : item.authType === 'nfc' ? 'NFC' : '人脸'}}</text>
+        </view>
+      </view>
+
+      <view class="record-details">
+        <view class="detail-item">
+          <text class="detail-label">操作类型</text>
+          <text class="detail-value">{{item.action === 'open' ? '开箱' : '关箱'}}</text>
+        </view>
+        <view class="detail-item" wx:if="{{item.duration}}">
+          <text class="detail-label">使用时长</text>
+          <text class="detail-value">{{item.duration}}秒</text>
+        </view>
+        <view class="detail-item" wx:if="{{item.location}}">
+          <text class="detail-label">位置</text>
+          <text class="detail-value">{{item.location}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 空状态 -->
+    <view class="empty-state" wx:if="{{records.length === 0}}">
+      <text class="empty-icon">📭</text>
+      <text class="empty-text">暂无使用记录</text>
+      <text class="empty-hint">使用指纹、NFC或人脸开箱后会显示记录</text>
+    </view>
+  </view>
+
+  <!-- 加载更多 -->
+  <view class="load-more" wx:if="{{hasMore && records.length > 0}}">
+    <text class="load-more-text" bindtap="loadMore">加载更多</text>
+  </view>
+
+  <!-- 底部操作栏 -->
+  <view class="bottom-actions">
+    <view class="action-btn" bindtap="exportRecords">
+      <text class="action-icon">📤</text>
+      <text class="action-text">导出记录</text>
+    </view>
+    <view class="action-btn" bindtap="manageUsers">
+      <text class="action-icon">👥</text>
+      <text class="action-text">用户管理</text>
+    </view>
+  </view>
+</view>

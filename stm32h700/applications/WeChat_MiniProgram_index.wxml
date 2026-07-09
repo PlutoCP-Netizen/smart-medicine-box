@@ -1,0 +1,128 @@
+<!--
+  =========================================================================
+   微信小程序 - 智能药箱访问记录界面
+  =========================================================================
+   实时显示访问者姓名和验证记录
+  -------------------------------------------------------------------------
+   作者：幽浮喵
+   日期：2026-01-27
+  =========================================================================
+-->
+
+<!-- pages/index/index.wxml -->
+<view class="container">
+  <!-- 顶部状态栏 -->
+  <view class="status-bar">
+    <view class="status-item">
+      <text class="status-label">连接状态：</text>
+      <text class="status-value {{connected ? 'connected' : 'disconnected'}}">
+        {{connected ? '已连接' : '未连接'}}
+      </text>
+    </view>
+    <view class="status-item" wx:if="{{latestUser}}">
+      <text class="status-label">最新访问：</text>
+      <text class="status-value">{{latestUser}}</text>
+    </view>
+  </view>
+
+  <!-- IP地址设置 -->
+  <view class="ip-setting">
+    <text class="label">ESP32 IP地址：</text>
+    <input class="ip-input"
+           value="{{esp32Ip}}"
+           placeholder="请输入ESP32的IP地址"
+           bindinput="setIpAddress" />
+  </view>
+
+  <!-- 操作按钮 -->
+  <view class="action-bar">
+    <button class="btn btn-primary" bindtap="onRefresh" loading="{{loading}}">
+      刷新记录
+    </button>
+    <button class="btn btn-danger" bindtap="clearRecords">
+      清空记录
+    </button>
+  </view>
+
+  <!-- 访问记录列表 -->
+  <view class="records-container">
+    <view class="section-title">
+      <text>访问记录</text>
+      <text class="count">(共 {{records.length}} 条)</text>
+    </view>
+
+    <!-- 空状态 -->
+    <view class="empty-state" wx:if="{{records.length === 0 && !loading}}">
+      <image class="empty-icon" src="/images/empty.png" mode="aspectFit"></image>
+      <text class="empty-text">暂无访问记录</text>
+    </view>
+
+    <!-- 加载中 -->
+    <view class="loading-state" wx:if="{{loading}}">
+      <text>加载中...</text>
+    </view>
+
+    <!-- 记录列表 -->
+    <view class="record-list" wx:if="{{records.length > 0}}">
+      <view class="record-item {{item.success ? 'success' : 'fail'}}"
+            wx:for="{{records}}"
+            wx:key="timestamp">
+
+        <!-- 状态图标 -->
+        <view class="record-icon">
+          <text class="icon">{{item.success ? '✓' : '✗'}}</text>
+        </view>
+
+        <!-- 记录内容 -->
+        <view class="record-content">
+          <view class="record-header">
+            <text class="user-name">{{item.userName}}</text>
+            <text class="status-badge {{item.success ? 'badge-success' : 'badge-fail'}}">
+              {{item.success ? '验证成功' : '验证失败'}}
+            </text>
+          </view>
+
+          <view class="record-details">
+            <view class="detail-item">
+              <text class="detail-label">指纹ID：</text>
+              <text class="detail-value">{{item.fingerprintId}}</text>
+            </view>
+            <view class="detail-item">
+              <text class="detail-label">匹配得分：</text>
+              <text class="detail-value">{{item.matchScore}}</text>
+            </view>
+            <view class="detail-item">
+              <text class="detail-label">访问时间：</text>
+              <text class="detail-value">{{formatTime(item.timestamp)}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>
+
+<!-- 辅助函数 -->
+<wxs module="utils">
+  var formatTime = function(timestamp) {
+    var date = getDate(timestamp * 1000);
+    var year = date.getFullYear();
+    var month = (date.getMonth() + 1).toString();
+    var day = date.getDate().toString();
+    var hour = date.getHours().toString();
+    var minute = date.getMinutes().toString();
+    var second = date.getSeconds().toString();
+
+    if (month.length == 1) month = '0' + month;
+    if (day.length == 1) day = '0' + day;
+    if (hour.length == 1) hour = '0' + hour;
+    if (minute.length == 1) minute = '0' + minute;
+    if (second.length == 1) second = '0' + second;
+
+    return year + '-' + month + '-' + day + ' ' + hour + ':' + minute + ':' + second;
+  };
+
+  module.exports = {
+    formatTime: formatTime
+  };
+</wxs>

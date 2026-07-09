@@ -1,0 +1,55 @@
+<!--控制页面-->
+<view class="container">
+  <!-- 连接状态 -->
+  <view class="status {{isConnected ? 'online' : 'offline'}}">
+    <text>{{isConnected ? '设备在线' : '设备离线'}}</text>
+  </view>
+
+  <!-- 药箱控制 -->
+  <view class="section">
+    <view class="section-title">药箱控制</view>
+    <view class="control-buttons">
+      <button class="ctrl-btn open" bindtap="openBox" disabled="{{!isConnected}}">
+        <text class="icon">🔓</text>
+        <text>开门</text>
+      </button>
+      <button class="ctrl-btn close" bindtap="closeBox" disabled="{{!isConnected}}">
+        <text class="icon">🔒</text>
+        <text>关门</text>
+      </button>
+    </view>
+  </view>
+
+  <!-- 认证控制 -->
+  <view class="section">
+    <view class="section-title">身份认证</view>
+    <view class="auth-types">
+      <view class="auth-type {{authType === 'fingerprint' ? 'active' : ''}}"
+            bindtap="switchAuthType" data-type="fingerprint">
+        <text class="icon">👆</text>
+        <text>指纹</text>
+      </view>
+      <view class="auth-type {{authType === 'nfc' ? 'active' : ''}}"
+            bindtap="switchAuthType" data-type="nfc">
+        <text class="icon">💳</text>
+        <text>NFC</text>
+      </view>
+    </view>
+    <button class="auth-btn" bindtap="triggerAuth" disabled="{{!isConnected}}">
+      开始认证
+    </button>
+  </view>
+
+  <!-- 其他操作 -->
+  <view class="section">
+    <view class="section-title">其他操作</view>
+    <view class="other-buttons">
+      <button class="other-btn" bindtap="refreshData" disabled="{{!isConnected}}">
+        🔄 刷新数据
+      </button>
+      <button class="other-btn" bindtap="measureHeartRate" disabled="{{!isConnected}}">
+        ❤️ 测量心率
+      </button>
+    </view>
+  </view>
+</view>

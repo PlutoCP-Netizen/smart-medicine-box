@@ -1,0 +1,139 @@
+/* 控制页面样式 */
+.container {
+  padding: 20rpx;
+  background-color: #f5f5f5;
+  min-height: 100vh;
+}
+
+/* 状态指示 */
+.status {
+  text-align: center;
+  padding: 15rpx;
+  border-radius: 10rpx;
+  margin-bottom: 20rpx;
+  font-size: 28rpx;
+  color: white;
+}
+
+.status.online {
+  background: #4CAF50;
+}
+
+.status.offline {
+  background: #f44336;
+}
+
+/* 区块 */
+.section {
+  background: white;
+  border-radius: 20rpx;
+  padding: 30rpx;
+  margin-bottom: 20rpx;
+  box-shadow: 0 4rpx 20rpx rgba(0,0,0,0.1);
+}
+
+.section-title {
+  font-size: 32rpx;
+  font-weight: bold;
+  color: #333;
+  margin-bottom: 25rpx;
+}
+
+/* 控制按钮 */
+.control-buttons {
+  display: flex;
+  gap: 30rpx;
+}
+
+.ctrl-btn {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 40rpx 20rpx;
+  border-radius: 20rpx;
+  border: none;
+  font-size: 30rpx;
+  color: white;
+}
+
+.ctrl-btn .icon {
+  font-size: 60rpx;
+  margin-bottom: 15rpx;
+}
+
+.ctrl-btn.open {
+  background: linear-gradient(135deg, #4CAF50, #45a049);
+}
+
+.ctrl-btn.close {
+  background: linear-gradient(135deg, #FF5722, #E64A19);
+}
+
+.ctrl-btn[disabled] {
+  background: #ccc;
+  opacity: 0.6;
+}
+
+/* 认证类型选择 */
+.auth-types {
+  display: flex;
+  gap: 20rpx;
+  margin-bottom: 25rpx;
+}
+
+.auth-type {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 30rpx;
+  border: 2rpx solid #ddd;
+  border-radius: 15rpx;
+  background: #f9f9f9;
+}
+
+.auth-type.active {
+  border-color: #1E90FF;
+  background: #e3f2fd;
+}
+
+.auth-type .icon {
+  font-size: 50rpx;
+  margin-bottom: 10rpx;
+}
+
+/* 认证按钮 */
+.auth-btn {
+  width: 100%;
+  background: linear-gradient(135deg, #1E90FF, #0066cc);
+  color: white;
+  border: none;
+  border-radius: 50rpx;
+  padding: 25rpx 0;
+  font-size: 32rpx;
+}
+
+.auth-btn[disabled] {
+  background: #ccc;
+}
+
+/* 其他按钮 */
+.other-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 15rpx;
+}
+
+.other-btn {
+  background: #f0f0f0;
+  color: #333;
+  border: none;
+  border-radius: 10rpx;
+  padding: 20rpx;
+  font-size: 28rpx;
+}
+
+.other-btn[disabled] {
+  opacity: 0.5;
+}

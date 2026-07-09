@@ -1,0 +1,216 @@
+<!-- 设置页面 -->
+<view class="container">
+  <!-- 报警设置 -->
+  <view class="section">
+    <view class="section-title">⚠️ 报警设置</view>
+
+    <view class="setting-card">
+      <view class="setting-item">
+        <view class="item-left">
+          <text class="item-icon">🌡️</text>
+          <text class="item-label">温度报警</text>
+        </view>
+        <switch checked="{{settings.tempAlarm}}" bindchange="onTempAlarmChange" color="#4A90E2"/>
+      </view>
+
+      <view class="setting-item" wx:if="{{settings.tempAlarm}}">
+        <view class="item-left">
+          <text class="item-sublabel">温度上限</text>
+        </view>
+        <view class="item-right">
+          <input type="digit" value="{{settings.tempMax}}" bindinput="onTempMaxInput" class="input-field"/>
+          <text class="unit-text">°C</text>
+        </view>
+      </view>
+
+      <view class="setting-item">
+        <view class="item-left">
+          <text class="item-icon">💧</text>
+          <text class="item-label">湿度报警</text>
+        </view>
+        <switch checked="{{settings.humiAlarm}}" bindchange="onHumiAlarmChange" color="#4A90E2"/>
+      </view>
+
+      <view class="setting-item" wx:if="{{settings.humiAlarm}}">
+        <view class="item-left">
+          <text class="item-sublabel">湿度上限</text>
+        </view>
+        <view class="item-right">
+          <input type="digit" value="{{settings.humiMax}}" bindinput="onHumiMaxInput" class="input-field"/>
+          <text class="unit-text">%</text>
+        </view>
+      </view>
+
+      <view class="setting-item">
+        <view class="item-left">
+          <text class="item-icon">🌫️</text>
+          <text class="item-label">气体报警</text>
+        </view>
+        <switch checked="{{settings.gasAlarm}}" bindchange="onGasAlarmChange" color="#4A90E2"/>
+      </view>
+
+      <view class="setting-item" wx:if="{{settings.gasAlarm}}">
+        <view class="item-left">
+          <text class="item-sublabel">气体上限</text>
+        </view>
+        <view class="item-right">
+          <input type="digit" value="{{settings.gasMax}}" bindinput="onGasMaxInput" class="input-field"/>
+          <text class="unit-text">ppm</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 通知设置 -->
+  <view class="section">
+    <view class="section-title">🔔 通知设置</view>
+
+    <view class="setting-card">
+      <view class="setting-item">
+        <view class="item-left">
+          <text class="item-icon">📢</text>
+          <text class="item-label">推送通知</text>
+        </view>
+        <switch checked="{{settings.pushNotification}}" bindchange="onPushNotificationChange" color="#4A90E2"/>
+      </view>
+
+      <view class="setting-item">
+        <view class="item-left">
+          <text class="item-icon">🔊</text>
+          <text class="item-label">声音提醒</text>
+        </view>
+        <switch checked="{{settings.soundAlert}}" bindchange="onSoundAlertChange" color="#4A90E2"/>
+      </view>
+
+      <view class="setting-item">
+        <view class="item-left">
+          <text class="item-icon">📳</text>
+          <text class="item-label">震动提醒</text>
+        </view>
+        <switch checked="{{settings.vibrationAlert}}" bindchange="onVibrationAlertChange" color="#4A90E2"/>
+      </view>
+    </view>
+  </view>
+
+  <!-- 用户管理 -->
+  <view class="section">
+    <view class="section-title">👥 用户管理</view>
+
+    <view class="setting-card">
+      <view class="user-list">
+        <view class="user-item" wx:for="{{users}}" wx:key="id">
+          <view class="user-info">
+            <text class="user-icon">{{item.role === 'admin' ? '👑' : '👤'}}</text>
+            <view class="user-details">
+              <text class="user-name">{{item.userName}}</text>
+              <text class="user-role">{{item.role === 'admin' ? '管理员' : '普通用户'}}</text>
+            </view>
+          </view>
+          <view class="user-actions">
+            <text class="action-btn edit" bindtap="editUser" data-id="{{item.id}}">编辑</text>
+            <text class="action-btn delete" bindtap="deleteUser" data-id="{{item.id}}">删除</text>
+          </view>
+        </view>
+      </view>
+
+      <view class="add-user-btn" bindtap="addUser">
+        <text class="add-icon">➕</text>
+        <text class="add-text">添加用户</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 服务器配置 -->
+  <view class="section">
+    <view class="section-title">🌐 服务器配置</view>
+
+    <view class="setting-card">
+      <view class="setting-item">
+        <view class="item-left">
+          <text class="item-label">服务器地址</text>
+        </view>
+      </view>
+      <view class="input-row">
+        <input type="text" value="{{settings.serverUrl}}" bindinput="onServerUrlInput" class="full-input" placeholder="http://192.168.0.105:3000/api"/>
+      </view>
+
+      <view class="setting-item">
+        <view class="item-left">
+          <text class="item-label">设备ID</text>
+        </view>
+      </view>
+      <view class="input-row">
+        <input type="text" value="{{settings.deviceId}}" bindinput="onDeviceIdInput" class="full-input" placeholder="ESP32_001"/>
+      </view>
+
+      <view class="test-btn" bindtap="testConnection">
+        <text class="test-icon">🔌</text>
+        <text class="test-text">测试连接</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 数据管理 -->
+  <view class="section">
+    <view class="section-title">💾 数据管理</view>
+
+    <view class="setting-card">
+      <view class="action-item" bindtap="exportData">
+        <text class="action-icon">📤</text>
+        <text class="action-label">导出数据</text>
+        <text class="action-arrow">›</text>
+      </view>
+
+      <view class="action-item" bindtap="clearCache">
+        <text class="action-icon">🗑️</text>
+        <text class="action-label">清除缓存</text>
+        <text class="action-arrow">›</text>
+      </view>
+
+      <view class="action-item danger" bindtap="clearAllData">
+        <text class="action-icon">⚠️</text>
+        <text class="action-label">清除所有数据</text>
+        <text class="action-arrow">›</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 关于系统 -->
+  <view class="section">
+    <view class="section-title">ℹ️ 关于系统</view>
+
+    <view class="setting-card">
+      <view class="info-item">
+        <text class="info-label">系统名称</text>
+        <text class="info-value">智能药箱管理系统</text>
+      </view>
+
+      <view class="info-item">
+        <text class="info-label">版本号</text>
+        <text class="info-value">v1.0.0</text>
+      </view>
+
+      <view class="info-item">
+        <text class="info-label">开发者</text>
+        <text class="info-value">浮浮酱 ฅ'ω'ฅ</text>
+      </view>
+
+      <view class="action-item" bindtap="viewHelp">
+        <text class="action-icon">📖</text>
+        <text class="action-label">使用帮助</text>
+        <text class="action-arrow">›</text>
+      </view>
+
+      <view class="action-item" bindtap="checkUpdate">
+        <text class="action-icon">🔄</text>
+        <text class="action-label">检查更新</text>
+        <text class="action-arrow">›</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 保存按钮 -->
+  <view class="save-btn" bindtap="saveSettings">
+    <text class="save-text">💾 保存设置</text>
+  </view>
+</view>

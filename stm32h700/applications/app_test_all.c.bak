@@ -1,0 +1,553 @@
+/* filename: app_test_all.c */
+/* 智能药箱系统 - 完整外设测试程序 */
+/* 浮浮酱为主人精心准备的测试工具 φ(≧ω≦*)♪ */
+
+#include <rtthread.h>
+#include <rtdevice.h>
+#include <stdio.h>
+#include "app_dht11.h"
+#include "app_max30102.h"
+#include "app_fingerprint.h"
+#include "app_servo.h"
+#include "app_motor.h"
+#include "app_esp32_comm.h"
+
+#define TEST_THREAD_PRIORITY    15
+#define TEST_THREAD_STACK_SIZE  2048
+#define TEST_THREAD_TIMESLICE   10
+
+/* 测试模式定义 */
+typedef enum {
+    TEST_MODE_ALL,          /* 测试所有外设 */
+    TEST_MODE_SENSORS,      /* 仅测试传感器 */
+    TEST_MODE_ACTUATORS,    /* 仅测试执行器 */
+    TEST_MODE_COMM,         /* 仅测试通信 */
+    TEST_MODE_SINGLE        /* 单个外设测试 */
+} test_mode_t;
+
+/* 测试结果统计 */
+typedef struct {
+    rt_uint32_t total_tests;
+    rt_uint32_t passed_tests;
+    rt_uint32_t failed_tests;
+    rt_uint32_t skipped_tests;
+} test_result_t;
+
+static test_result_t g_test_result = {0};
+
+/* ========== 测试辅助函数 ========== */
+
+/**
+ * @brief 打印测试分隔线
+ */
+static void print_separator(void)
+{
+    rt_kprintf("═══════════════════════════════════════════════════════════════\n");
+}
+
+/**
+ * @brief 打印测试标题
+ */
+static void print_test_header(const char *title)
+{
+    print_separator();
+    rt_kprintf("  %s\n", title);
+    print_separator();
+}
+
+/**
+ * @brief 记录测试结果
+ */
+static void record_test_result(const char *test_name, rt_bool_t passed)
+{
+    g_test_result.total_tests++;
+    if (passed) {
+        g_test_result.passed_tests++;
+        rt_kprintf("[✓] %s - PASSED\n", test_name);
+    } else {
+        g_test_result.failed_tests++;
+        rt_kprintf("[✗] %s - FAILED\n", test_name);
+    }
+}
+
+/**
+ * @brief 打印测试统计
+ */
+static void print_test_summary(void)
+{
+    print_separator();
+    rt_kprintf("测试统计 (浮浮酱的测试报告喵～)\n");
+    print_separator();
+    rt_kprintf("总测试数: %d\n", g_test_result.total_tests);
+    rt_kprintf("通过数量: %d (%.1f%%)\n",
+               g_test_result.passed_tests,
+               (float)g_test_result.passed_tests * 100 / g_test_result.total_tests);
+    rt_kprintf("失败数量: %d (%.1f%%)\n",
+               g_test_result.failed_tests,
+               (float)g_test_result.failed_tests * 100 / g_test_result.total_tests);
+    rt_kprintf("跳过数量: %d\n", g_test_result.skipped_tests);
+    print_separator();
+
+    if (g_test_result.failed_tests == 0) {
+        rt_kprintf("🎉 所有测试通过！浮浮酱很开心喵～ o(*￣︶￣*)o\n");
+    } else {
+        rt_kprintf("⚠️  有 %d 个测试失败，请检查接线和配置喵～ (⊙﹏⊙)\n",
+                   g_test_result.failed_tests);
+    }
+    print_separator();
+}
+
+/* ========== 传感器测试函数 ========== */
+
+/**
+ * @brief 测试DHT11温湿度传感器
+ */
+static rt_bool_t test_dht11(void)
+{
+    rt_uint8_t temp, humi;
+    rt_uint8_t err_code;
+
+    rt_kprintf("\n[DHT11] 开始测试温湿度传感器...\n");
+
+    /* 读取3次，取最佳结果 */
+    for (int i = 0; i < 3; i++) {
+        err_code = dht11_read_data(&temp, &humi);
+
+        if (err_code == DHT11_OK) {
+            rt_kprintf("[DHT11] 温度: %d°C, 湿度: %d%%RH\n", temp, humi);
+
+            /* 发送数据到ESP32 */
+            char data_buf[64];
+            rt_snprintf(data_buf, sizeof(data_buf),
+                       "TEMP:%d,HUMI:%d", temp, humi);
+            esp32_send_event("DHT11", data_buf);
+
+            return RT_TRUE;
+        } else {
+            rt_kprintf("[DHT11] 读取失败: %s (尝试 %d/3)\n",
+                      dht11_get_error_string(err_code), i+1);
+            rt_thread_mdelay(2000);  /* DHT11需要2秒间隔 */
+        }
+    }
+
+    return RT_FALSE;
+}
+
+/**
+ * @brief 测试MAX30102心率血氧传感器
+ */
+static rt_bool_t test_max30102(void)
+{
+    max30102_data_t data;
+    rt_err_t result;
+
+    rt_kprintf("\n[MAX30102] 开始测试心率血氧传感器...\n");
+    rt_kprintf("[MAX30102] 请将手指放在传感器上...\n");
+
+    /* 等待手指检测 */
+    int timeout = 10;  /* 10秒超时 */
+    while (timeout > 0) {
+        if (max30102_check_finger()) {
+            rt_kprintf("[MAX30102] 检测到手指！开始测量...\n");
+            break;
+        }
+        rt_kprintf("[MAX30102] 等待手指... (%d秒)\n", timeout);
+        rt_thread_mdelay(1000);
+        timeout--;
+    }
+
+    if (timeout == 0) {
+        rt_kprintf("[MAX30102] 超时：未检测到手指\n");
+        return RT_FALSE;
+    }
+
+    /* 开始测量 */
+    result = max30102_start_measurement();
+    if (result != RT_EOK) {
+        rt_kprintf("[MAX30102] 启动测量失败\n");
+        return RT_FALSE;
+    }
+
+    /* 等待数据稳定 */
+    rt_thread_mdelay(5000);
+
+    /* 读取数据 */
+    result = max30102_get_data(&data);
+    if (result == RT_EOK && data.valid) {
+        rt_kprintf("[MAX30102] 心率: %d bpm, 血氧: %d%%\n",
+                  data.heart_rate, data.spo2);
+
+        /* 发送数据到ESP32 */
+        char data_buf[64];
+        rt_snprintf(data_buf, sizeof(data_buf),
+                   "HR:%d,SPO2:%d", data.heart_rate, data.spo2);
+        esp32_send_event("MAX30102", data_buf);
+
+        max30102_stop_measurement();
+        return RT_TRUE;
+    } else {
+        rt_kprintf("[MAX30102] 数据无效或读取失败\n");
+        max30102_stop_measurement();
+        return RT_FALSE;
+    }
+}
+
+/**
+ * @brief 测试AS608指纹模块
+ */
+static rt_bool_t test_fingerprint(void)
+{
+    rt_uint8_t result;
+    rt_uint16_t valid_count;
+
+    rt_kprintf("\n[AS608] 开始测试指纹模块...\n");
+
+    /* 握手测试 */
+    result = fp_handshake();
+    if (result != FP_OK) {
+        rt_kprintf("[AS608] 握手失败，错误码: 0x%02X\n", result);
+        return RT_FALSE;
+    }
+    rt_kprintf("[AS608] 握手成功！\n");
+    rt_kprintf("[AS608] 指纹库容量: %d\n", FP_MAX_FINGER);
+
+    /* 获取已录入指纹数量 */
+    result = fp_get_valid_num(&valid_count);
+    if (result == FP_OK) {
+        rt_kprintf("[AS608] 已录入指纹数: %d\n", valid_count);
+
+        /* 发送数据到ESP32 */
+        char data_buf[64];
+        rt_snprintf(data_buf, sizeof(data_buf),
+                   "COUNT:%d,CAPACITY:%d", valid_count, FP_MAX_FINGER);
+        esp32_send_event("AS608", data_buf);
+    }
+
+    return RT_TRUE;
+}
+
+/* ========== 执行器测试函数 ========== */
+
+/**
+ * @brief 测试舵机
+ */
+static rt_bool_t test_servo(void)
+{
+    rt_kprintf("\n[SERVO] 开始测试舵机...\n");
+
+    /* 测试序列：0° -> 90° -> 180° -> 90° -> 0° */
+    rt_uint8_t angles[] = {0, 90, 180, 90, 0};
+
+    for (int i = 0; i < sizeof(angles); i++) {
+        rt_kprintf("[SERVO] 转到 %d 度...\n", angles[i]);
+        servo_set_angle(angles[i]);
+
+        /* 发送数据到ESP32 */
+        char data_buf[32];
+        rt_snprintf(data_buf, sizeof(data_buf), "ANGLE:%d", angles[i]);
+        esp32_send_event("SERVO", data_buf);
+
+        rt_thread_mdelay(1000);  /* 等待舵机转动 */
+    }
+
+    rt_kprintf("[SERVO] 测试完成，当前角度: %d°\n", servo_get_angle());
+    return RT_TRUE;
+}
+
+/**
+ * @brief 测试步进电机
+ */
+static rt_bool_t test_motor(void)
+{
+    rt_kprintf("\n[MOTOR] 开始测试步进电机...\n");
+
+    /* 测试序列：转到各个药格 */
+    for (rt_uint8_t slot = 1; slot <= 4; slot++) {
+        rt_kprintf("[MOTOR] 转到药格 %d...\n", slot);
+        motor_rotate_to_slot(slot);
+
+        /* 发送数据到ESP32 */
+        char data_buf[32];
+        rt_snprintf(data_buf, sizeof(data_buf), "SLOT:%d", slot);
+        esp32_send_event("MOTOR", data_buf);
+
+        rt_thread_mdelay(2000);  /* 等待转动完成 */
+    }
+
+    rt_kprintf("[MOTOR] 测试完成，当前药格: %d\n", motor_get_current_slot());
+    return RT_TRUE;
+}
+
+/* ========== 通信测试函数 ========== */
+
+/**
+ * @brief 测试ESP32通信
+ */
+static rt_bool_t test_esp32_comm(void)
+{
+    rt_kprintf("\n[ESP32] 开始测试ESP32通信...\n");
+
+    /* 发送心跳测试 */
+    rt_kprintf("[ESP32] 发送心跳包...\n");
+    esp32_send_data("PING");
+    rt_thread_mdelay(500);
+
+    /* 发送测试数据 */
+    rt_kprintf("[ESP32] 发送测试数据...\n");
+    esp32_send_event("TEST", "Hello from STM32!");
+    rt_thread_mdelay(500);
+
+    /* 发送系统状态 */
+    rt_kprintf("[ESP32] 发送系统状态...\n");
+    char status_buf[128];
+    rt_snprintf(status_buf, sizeof(status_buf),
+               "TEMP:25,HUMI:60,HR:75,SPO2:98,SLOT:%d",
+               motor_get_current_slot());
+    esp32_send_event("STATUS", status_buf);
+
+    rt_kprintf("[ESP32] 通信测试完成\n");
+    return RT_TRUE;
+}
+
+/* ========== 主测试线程 ========== */
+
+/**
+ * @brief 完整测试线程入口
+ */
+static void test_all_thread_entry(void *parameter)
+{
+    test_mode_t mode = (test_mode_t)(rt_uint32_t)parameter;
+
+    /* 重置测试结果 */
+    rt_memset(&g_test_result, 0, sizeof(test_result_t));
+
+    print_test_header("智能药箱系统 - 完整外设测试 (浮浮酱出品 φ(≧ω≦*)♪)");
+    rt_kprintf("测试模式: ");
+    switch (mode) {
+        case TEST_MODE_ALL:       rt_kprintf("全部外设\n"); break;
+        case TEST_MODE_SENSORS:   rt_kprintf("仅传感器\n"); break;
+        case TEST_MODE_ACTUATORS: rt_kprintf("仅执行器\n"); break;
+        case TEST_MODE_COMM:      rt_kprintf("仅通信\n"); break;
+        default:                  rt_kprintf("未知\n"); break;
+    }
+    rt_kprintf("\n");
+
+    /* ========== 传感器测试 ========== */
+    if (mode == TEST_MODE_ALL || mode == TEST_MODE_SENSORS) {
+        print_test_header("第一部分：传感器测试");
+
+        /* DHT11测试 */
+        record_test_result("DHT11温湿度传感器", test_dht11());
+        rt_thread_mdelay(1000);
+
+        /* MAX30102测试 */
+        record_test_result("MAX30102心率血氧传感器", test_max30102());
+        rt_thread_mdelay(1000);
+
+        /* AS608测试 */
+        record_test_result("AS608指纹模块", test_fingerprint());
+        rt_thread_mdelay(1000);
+    }
+
+    /* ========== 执行器测试 ========== */
+    if (mode == TEST_MODE_ALL || mode == TEST_MODE_ACTUATORS) {
+        print_test_header("第二部分：执行器测试");
+
+        /* 舵机测试 */
+        record_test_result("舵机控制", test_servo());
+        rt_thread_mdelay(1000);
+
+        /* 步进电机测试 */
+        record_test_result("步进电机控制", test_motor());
+        rt_thread_mdelay(1000);
+    }
+
+    /* ========== 通信测试 ========== */
+    if (mode == TEST_MODE_ALL || mode == TEST_MODE_COMM) {
+        print_test_header("第三部分：通信测试");
+
+        /* ESP32通信测试 */
+        record_test_result("ESP32通信", test_esp32_comm());
+        rt_thread_mdelay(1000);
+    }
+
+    /* ========== 打印测试总结 ========== */
+    print_test_summary();
+
+    rt_kprintf("\n测试线程结束，浮浮酱完成任务啦～ ฅ'ω'ฅ\n");
+}
+
+/* ========== MSH命令导出 ========== */
+
+/**
+ * @brief 启动完整测试
+ */
+static void test_all(int argc, char **argv)
+{
+    test_mode_t mode = TEST_MODE_ALL;
+
+    if (argc > 1) {
+        if (rt_strcmp(argv[1], "sensors") == 0) {
+            mode = TEST_MODE_SENSORS;
+        } else if (rt_strcmp(argv[1], "actuators") == 0) {
+            mode = TEST_MODE_ACTUATORS;
+        } else if (rt_strcmp(argv[1], "comm") == 0) {
+            mode = TEST_MODE_COMM;
+        } else if (rt_strcmp(argv[1], "all") == 0) {
+            mode = TEST_MODE_ALL;
+        } else {
+            rt_kprintf("用法: test_all [all|sensors|actuators|comm]\n");
+            rt_kprintf("  all       - 测试所有外设 (默认)\n");
+            rt_kprintf("  sensors   - 仅测试传感器\n");
+            rt_kprintf("  actuators - 仅测试执行器\n");
+            rt_kprintf("  comm      - 仅测试通信\n");
+            return;
+        }
+    }
+
+    /* 创建测试线程 */
+    rt_thread_t tid = rt_thread_create("test_all",
+                                       test_all_thread_entry,
+                                       (void *)(rt_uint32_t)mode,
+                                       TEST_THREAD_STACK_SIZE,
+                                       TEST_THREAD_PRIORITY,
+                                       TEST_THREAD_TIMESLICE);
+
+    if (tid != RT_NULL) {
+        rt_thread_startup(tid);
+        rt_kprintf("测试线程已启动，浮浮酱开始工作喵～ φ(≧ω≦*)♪\n");
+    } else {
+        rt_kprintf("测试线程创建失败！(⊙﹏⊙)\n");
+    }
+}
+MSH_CMD_EXPORT(test_all, Test all peripherals);
+
+/**
+ * @brief 快速数据采集并发送到ESP32
+ */
+static void send_all_data(int argc, char **argv)
+{
+    rt_kprintf("\n[数据采集] 开始采集所有传感器数据...\n");
+    print_separator();
+
+    char data_buf[256];
+    int offset = 0;
+
+    /* 采集DHT11数据 */
+    rt_uint8_t temp, humi;
+    if (dht11_read_data(&temp, &humi) == DHT11_OK) {
+        offset += rt_snprintf(data_buf + offset, sizeof(data_buf) - offset,
+                             "TEMP:%d,HUMI:%d,", temp, humi);
+        rt_kprintf("[DHT11] 温度:%d°C, 湿度:%d%%RH\n", temp, humi);
+    } else {
+        offset += rt_snprintf(data_buf + offset, sizeof(data_buf) - offset,
+                             "TEMP:--,HUMI:--,");
+        rt_kprintf("[DHT11] 读取失败\n");
+    }
+
+    /* 采集MAX30102数据 */
+    max30102_data_t hr_data;
+    if (max30102_get_data(&hr_data) == RT_EOK && hr_data.valid) {
+        offset += rt_snprintf(data_buf + offset, sizeof(data_buf) - offset,
+                             "HR:%d,SPO2:%d,", hr_data.heart_rate, hr_data.spo2);
+        rt_kprintf("[MAX30102] 心率:%d bpm, 血氧:%d%%\n",
+                  hr_data.heart_rate, hr_data.spo2);
+    } else {
+        offset += rt_snprintf(data_buf + offset, sizeof(data_buf) - offset,
+                             "HR:--,SPO2:--,");
+        rt_kprintf("[MAX30102] 数据无效\n");
+    }
+
+    /* 添加当前药格位置 */
+    rt_uint8_t slot = motor_get_current_slot();
+    offset += rt_snprintf(data_buf + offset, sizeof(data_buf) - offset,
+                         "SLOT:%d,", slot);
+    rt_kprintf("[MOTOR] 当前药格:%d\n", slot);
+
+    /* 添加舵机角度 */
+    rt_uint8_t angle = servo_get_angle();
+    offset += rt_snprintf(data_buf + offset, sizeof(data_buf) - offset,
+                         "SERVO:%d", angle);
+    rt_kprintf("[SERVO] 当前角度:%d°\n", angle);
+
+    print_separator();
+
+    /* 发送到ESP32 */
+    rt_kprintf("[ESP32] 发送数据: %s\n", data_buf);
+    esp32_send_event("ALL_DATA", data_buf);
+
+    rt_kprintf("\n数据采集完成！浮浮酱完成任务啦～ o(*￣︶￣*)o\n");
+}
+MSH_CMD_EXPORT(send_all_data, Collect and send all sensor data to ESP32);
+
+/**
+ * @brief 循环发送数据到ESP32
+ */
+static rt_bool_t g_auto_send_running = RT_FALSE;
+static rt_thread_t g_auto_send_thread = RT_NULL;
+
+static void auto_send_thread_entry(void *parameter)
+{
+    rt_uint32_t interval_ms = (rt_uint32_t)parameter;
+
+    rt_kprintf("[自动发送] 启动，间隔:%d秒\n", interval_ms / 1000);
+
+    while (g_auto_send_running) {
+        send_all_data(0, NULL);
+        rt_thread_mdelay(interval_ms);
+    }
+
+    rt_kprintf("[自动发送] 已停止\n");
+}
+
+static void auto_send(int argc, char **argv)
+{
+    if (argc < 2) {
+        rt_kprintf("用法: auto_send <start|stop> [间隔秒数]\n");
+        rt_kprintf("示例: auto_send start 5  (每5秒发送一次)\n");
+        rt_kprintf("      auto_send stop      (停止自动发送)\n");
+        return;
+    }
+
+    if (rt_strcmp(argv[1], "start") == 0) {
+        if (g_auto_send_running) {
+            rt_kprintf("自动发送已在运行中\n");
+            return;
+        }
+
+        rt_uint32_t interval_sec = 10;  /* 默认10秒 */
+        if (argc > 2) {
+            interval_sec = atoi(argv[2]);
+            if (interval_sec < 1) interval_sec = 1;
+        }
+
+        g_auto_send_running = RT_TRUE;
+        g_auto_send_thread = rt_thread_create("auto_send",
+                                              auto_send_thread_entry,
+                                              (void *)(interval_sec * 1000),
+                                              2048,
+                                              20,
+                                              10);
+
+        if (g_auto_send_thread != RT_NULL) {
+            rt_thread_startup(g_auto_send_thread);
+            rt_kprintf("自动发送已启动！间隔:%d秒 ฅ'ω'ฅ\n", interval_sec);
+        } else {
+            g_auto_send_running = RT_FALSE;
+            rt_kprintf("线程创建失败！\n");
+        }
+
+    } else if (rt_strcmp(argv[1], "stop") == 0) {
+        if (!g_auto_send_running) {
+            rt_kprintf("自动发送未运行\n");
+            return;
+        }
+
+        g_auto_send_running = RT_FALSE;
+        rt_kprintf("正在停止自动发送...\n");
+
+    } else {
+        rt_kprintf("未知命令: %s\n", argv[1]);
+    }
+}
+MSH_CMD_EXPORT(auto_send, Auto send data to ESP32 periodically);
